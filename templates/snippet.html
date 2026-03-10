@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}{{ snippet.title }} — SnipStash{% endblock %}
+
+{% block content %}
+<div class="snippet-detail">
+    <div class="snippet-header">
+        <div>
+            <h1 class="snippet-title">{{ snippet.title }}</h1>
+            <div class="card-meta" style="margin-top: 4px;">
+                Created {{ snippet.created_at[:10] }}
+                {% if snippet.forked_from %}
+                &middot; Forked from <a href="/api/snippets/{{ snippet.forked_from }}">original</a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="snippet-actions">
+            <button class="btn btn-sm" onclick="starSnippet('{{ snippet.id }}', this)">
+                &#9734; Star ({{ snippet.stars }})
+            </button>
+            <button class="btn btn-sm" onclick="forkSnippet('{{ snippet.id }}')">
+                Fork
+            </button>
+            <a href="/edit/{{ snippet.id }}" class="btn btn-sm">Edit</a>
+            <button class="btn btn-sm" onclick="deleteSnippet('{{ snippet.id }}')" style="color: var(--red);">
+                Delete
+            </button>
+            <span class="visibility-badge visibility-{{ snippet.visibility }}">
+                {{ snippet.visibility }}
+            </span>
+        </div>
+    </div>
+
+    {% if snippet.files | length > 1 %}
+    <div class="file-tabs">
+        {% for file in snippet.files %}
+        <button class="file-tab {% if loop.first %}active{% endif %}" onclick="switchTab({{ loop.index0 }}, this)">
+            {{ file.name }}
+        </button>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% for file in snippet.files %}
+    <div class="code-block file-content" {% if not loop.first %}style="display: none;"{% endif %} data-index="{{ loop.index0 }}">
+        {% if snippet.files | length <= 1 %}
+        <div style="padding: 8px 20px; font-size: 0.8rem; color: var(--text-secondary); border-bottom: 1px solid var(--border); background: var(--bg-tertiary);">
+            {{ file.name }}
+        </div>
+        {% endif %}
+        <pre><code class="language-{{ file.language or 'text' }}">{{ file.code }}</code></pre>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+    </div>
+    {% endfor %}
+
+    <div class="snippet-meta">
+        {% if snippet.files and snippet.files[0].language %}
+        <span class="lang-badge">
+            <span class="lang-dot" style="background: var(--accent);"></span>
+            {{ snippet.files[0].language }}
+        </span>
+        {% endif %}
+        {% for tag in snippet.tags %}
+        <a href="/?q={{ tag }}" class="tag">{{ tag }}</a>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function switchTab(index, tabBtn) {
+        // Update tabs
+        document.querySelectorAll('.file-tab').forEach(t => t.classList.remove('active'));
+        tabBtn.classList.add('active');
+        // Update content
+        document.querySelectorAll('.file-content').forEach(c => c.style.display = 'none');
+        document.querySelector(`.file-content[data-index="${index}"]`).style.display = 'block';
+    }
+
+    function starSnippet(id, btn) {
+        fetch(`/api/snippets/${id}/star`, { method: 'POST' })
+            .then(r => r.json())
+            .then(data => {
+                if (data.stars !== undefined) {
+                    btn.innerHTML = `&#9734; Star (${data.stars})`;
+                }
+            });
+    }
+
+    function forkSnippet(id) {
+        fetch(`/api/snippets/${id}/fork`, { method: 'POST' })
+            .then(r => r.json())
+            .then(data => {
+                if (data.slug) {
+                    window.location.href = `/snippet/${data.slug}`;
+                }
+            });
+    }
+
+    function deleteSnippet(id) {
+        if (confirm('Delete this snippet?')) {
+            fetch(`/api/snippets/${id}`, { method: 'DELETE' })
+                .then(() => { window.location.href = '/'; });
+        }
+    }
+</script>
+{% endblock %}
