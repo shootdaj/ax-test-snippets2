@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}SnipStash — Code Snippet Manager{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">
+        {% if request.args.get('q') %}
+            Search: "{{ request.args.get('q') }}"
+        {% else %}
+            All Snippets
+        {% endif %}
+    </h1>
+</div>
+
+{% if snippets %}
+<div class="snippet-grid">
+    {% for snippet in snippets %}
+    <div class="snippet-card">
+        <div class="card-header">
+            <div>
+                <a href="/snippet/{{ snippet.slug }}" class="card-title">{{ snippet.title }}</a>
+                <div class="card-meta">
+                    {{ snippet.files | length }} file{{ 's' if snippet.files | length > 1 else '' }}
+                    &middot;
+                    {{ snippet.created_at[:10] }}
+                </div>
+            </div>
+            <div class="star-count">
+                &#9734; {{ snippet.stars }}
+            </div>
+        </div>
+        <div class="card-code">
+            <pre><code class="language-{{ snippet.files[0].language if snippet.files else 'text' }}">{{ snippet.files[0].code if snippet.files else '' }}</code></pre>
+        </div>
+        <div class="card-footer">
+            {% if snippet.files and snippet.files[0].language %}
+            <span class="lang-badge">
+                <span class="lang-dot" style="background: var(--accent);"></span>
+                {{ snippet.files[0].language }}
+            </span>
+            {% endif %}
+            {% for tag in snippet.tags[:3] %}
+            <a href="/?q={{ tag }}" class="tag">{{ tag }}</a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <h3>No snippets found</h3>
+    <p>Create your first snippet to get started.</p>
+    <a href="/new" class="btn btn-primary" style="margin-top: 16px;">+ New Snippet</a>
+</div>
+{% endif %}
+{% endblock %}
